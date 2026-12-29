@@ -193,6 +193,7 @@ const THEME_NAMES = {
 export const DICT = {
   tr: {
     appTag: '✨ 3D KINTSUGI BULMACASI',
+    previewBadge: 'TEST • REKLAM & IAP',
     levelNum: 'SEVİYE {level}',
     stageLabel: 'SEVİYE {level} • {name}',
     continueBtn: 'SEVİYE {level} DEVAM ET',
@@ -266,6 +267,7 @@ export const DICT = {
   },
   en: {
     appTag: '✨ 3D KINTSUGI PUZZLE',
+    previewBadge: 'PREVIEW • ADS & IAP',
     levelNum: 'LEVEL {level}',
     stageLabel: 'LEVEL {level} • {name}',
     continueBtn: 'CONTINUE LEVEL {level}',
@@ -339,6 +341,7 @@ export const DICT = {
   },
   ru: {
     appTag: '✨ 3D КИНЦУГИ ПАЗЛ',
+    previewBadge: 'ТЕСТ • РЕКЛАМА И IAP',
     levelNum: 'УРОВЕНЬ {level}',
     stageLabel: 'УРОВЕНЬ {level} • {name}',
     continueBtn: 'ИГРАТЬ • УР. {level}',
@@ -412,6 +415,7 @@ export const DICT = {
   },
   de: {
     appTag: '✨ 3D KINTSUGI PUZZLE',
+    previewBadge: 'TEST • WERBUNG & IAP',
     levelNum: 'LEVEL {level}',
     stageLabel: 'LEVEL {level} • {name}',
     continueBtn: 'WEITER • LEVEL {level}',
@@ -485,6 +489,7 @@ export const DICT = {
   },
   es: {
     appTag: '✨ PUZZLE 3D KINTSUGI',
+    previewBadge: 'TEST • ANUNCIOS Y IAP',
     levelNum: 'NIVEL {level}',
     stageLabel: 'NIVEL {level} • {name}',
     continueBtn: 'SEGUIR NIVEL {level}',
@@ -558,6 +563,7 @@ export const DICT = {
   },
   fr: {
     appTag: '✨ PUZZLE 3D KINTSUGI',
+    previewBadge: 'TEST • PUBS ET IAP',
     levelNum: 'NIVEAU {level}',
     stageLabel: 'NIVEAU {level} • {name}',
     continueBtn: 'NIVEAU {level} • JOUER',
@@ -631,6 +637,7 @@ export const DICT = {
   },
   pt: {
     appTag: '✨ PUZZLE 3D KINTSUGI',
+    previewBadge: 'TESTE • ANÚNCIOS E IAP',
     levelNum: 'NÍVEL {level}',
     stageLabel: 'NÍVEL {level} • {name}',
     continueBtn: 'CONTINUAR NÍVEL {level}',
@@ -704,6 +711,7 @@ export const DICT = {
   },
   ja: {
     appTag: '✨ 3D 金継ぎパズル',
+    previewBadge: 'テスト • 広告＆課金',
     levelNum: 'レベル {level}',
     stageLabel: 'レベル {level} • {name}',
     continueBtn: 'レベル {level} を続ける',

@@ -27,6 +27,24 @@ const HOLO_VERT = `
   }
 `;
 
+const BEAM_VERT = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const BEAM_FRAG = `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying vec2 vUv;
+  void main() {
+    float fade = pow(1.0 - vUv.y, 1.8) * smoothstep(0.0, 0.14, vUv.y);
+    gl_FragColor = vec4(uColor, fade * uOpacity);
+  }
+`;
+
 const HOLO_FRAG = `
   uniform vec3 uColor;
   uniform vec3 uRimColor;
@@ -131,9 +149,9 @@ export class KijitsuGame {
     this.velYaw = 0.0;
     this.targetYaw = null;
     this.isAutoOrbiting = false;
-    this.pitch = 0.16;
-    this.camDist = 8.4;
-    this.targetCamDist = 8.4;
+    this.pitch = 0.18;
+    this.camDist = 10.2;
+    this.targetCamDist = 10.2;
     this.shakeTime = 0;
     this.shakeMag = 0;
 
@@ -283,7 +301,7 @@ export class KijitsuGame {
       metalness: 0.08,
     });
 
-    const altarY = -2.02;
+    const altarY = -1.78;
     this.altarGroup.position.set(0, altarY, 0);
 
     // Tier 1 (top altar plate)
@@ -317,26 +335,30 @@ export class KijitsuGame {
       map: this.ringGlowTex,
       color: new THREE.Color(this.theme.holoColor),
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.56,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    this.holoRing = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 2.55), this.holoRingMat);
+    this.holoRing = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 2.15), this.holoRingMat);
     this.holoRing.rotation.x = -Math.PI / 2;
     this.holoRing.position.y = 0.145;
     this.altarGroup.add(this.holoRing);
 
-    // Upward soft holographic projection cone
-    this.beamMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(this.theme.holoColor),
+    // Upward soft fading holographic projection cone (no hard top edge!)
+    this.beamMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(this.theme.holoColor) },
+        uOpacity: { value: 0.18 },
+      },
+      vertexShader: BEAM_VERT,
+      fragmentShader: BEAM_FRAG,
       transparent: true,
-      opacity: 0.08,
       side: THREE.DoubleSide,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 0.92, 2.2, 32, 1, true), this.beamMat);
-    beam.position.y = 1.24;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 0.96, 2.5, 32, 1, true), this.beamMat);
+    beam.position.y = 1.38;
     this.altarGroup.add(beam);
 
     // 3D moss tufts & ivy vine leaves draped around stone tiers
@@ -571,7 +593,7 @@ export class KijitsuGame {
         trayQuat,
         placedPos: sData.targetPos.clone(),
         trayPos: new THREE.Vector3(),
-        trayScale: 0.72,
+        trayScale: 0.44,
         side: 0, // -1 left, +1 right
         slotIndex: -1,
         visibleInTray: false,
@@ -587,19 +609,24 @@ export class KijitsuGame {
 
     this._refreshTrayLayout(true);
 
-    // Pre-place 1 hero showcase shard on Menu / Level 1 start just like the reference image!
-    // Wait: placing it on Level 1 gives immediate visual clarity of how ornate shards fit the hologram!
+    // Pre-place 1 hero showcase shard on Level 1 start facing directly toward the camera (+Z)!
+    this.heroYaw = 0;
     if (this.level === 1 && this.shards.length >= 6) {
-      // Pick the shard closest to front belly (facing +Z, lower-middle row)
       const frontShard = [...this.shards].sort((a, b) => {
-        const scoreA = a.data.targetNormal.z * 2.0 - Math.abs(a.data.centerV - 0.36);
-        const scoreB = b.data.targetNormal.z * 2.0 - Math.abs(b.data.centerV - 0.36);
+        const scoreA = a.data.targetNormal.z * 2.0 - Math.abs(a.data.centerV - 0.34);
+        const scoreB = b.data.targetNormal.z * 2.0 - Math.abs(b.data.centerV - 0.34);
         return scoreB - scoreA;
       })[0];
       if (frontShard) {
         this._commitShardPlaced(frontShard, { silent: true, instant: true });
+        this.heroYaw = frontShard.data.idealRotY;
+        this.vaseYaw = this.heroYaw;
+        this.vaseGroup.rotation.y = this.vaseYaw;
       }
     }
+
+    // Also slightly scale vessel so floating left/right shards frame magnificently inside 9:16 portrait!
+    this.vaseGroup.scale.setScalar(0.84);
 
     // Gentle friendly first-piece hint on Level 1 (no clutter numbers!)
     if (this.level === 1) {
@@ -788,10 +815,11 @@ export class KijitsuGame {
       list.forEach((s, i) => {
         const count = list.length;
         const frac = count === 1 ? 0.5 : i / (count - 1);
-        const y = 1.05 - frac * 2.15;
-        const bow = Math.sin(frac * Math.PI) * 0.24;
-        const x = side * (1.88 + bow);
-        const z = 0.35 + (1 - Math.abs(frac - 0.5) * 2) * 0.2;
+        // Keep floating shards cleanly below side buttons (Orbit/Hint) & fully inside portrait edges!
+        const y = 0.52 - frac * 1.56;
+        const bow = Math.sin(frac * Math.PI) * 0.14;
+        const x = side * (1.36 + bow);
+        const z = 0.55 + (1 - Math.abs(frac - 0.5) * 2) * 0.16;
         s.side = side;
         s.slotIndex = i;
         s.trayPos.set(x, y, z);
@@ -925,6 +953,9 @@ export class KijitsuGame {
     this.sound.unlock();
     this.mode = 'playing';
     this.isAutoOrbiting = false;
+    this.velYaw = 0;
+    // Smoothly frame the hero pre-placed shard facing the player when entering gameplay!
+    this.targetYaw = this.vaseYaw + shortestAngleDiff(this.vaseYaw, this.heroYaw || 0);
     this.callbacks.onOrbitChange?.(false);
     this.callbacks.onStateChange?.('playing');
     this._emitHud();
@@ -1030,7 +1061,7 @@ export class KijitsuGame {
     this.sunLight.color.set(this.theme.sunColor);
     this.altarGlowLight.color.set(this.theme.holoColor);
     this.holoRingMat.color.set(this.theme.holoColor);
-    this.beamMat.color.set(this.theme.holoColor);
+    if (this.beamMat?.uniforms?.uColor) this.beamMat.uniforms.uColor.value.set(this.theme.holoColor);
     this.mossMat.color.set(this.theme.mossColor);
     this.stoneTrimMat.color.set(this.theme.stoneBase);
     this.columnMat.color.set(this.theme.stoneDark);
@@ -1218,7 +1249,7 @@ export class KijitsuGame {
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       if (this.lastPinchDist !== null) {
         const delta = this.lastPinchDist - dist;
-        this.targetCamDist = Math.max(5.8, Math.min(11.8, this.targetCamDist + delta * 0.015));
+        this.targetCamDist = Math.max(6.8, Math.min(13.2, this.targetCamDist + delta * 0.015));
       }
       this.lastPinchDist = dist;
       return;
@@ -1300,7 +1331,7 @@ export class KijitsuGame {
 
   _handleWheel(e) {
     e.preventDefault();
-    this.targetCamDist = Math.max(5.8, Math.min(11.8, this.targetCamDist + e.deltaY * 0.005));
+    this.targetCamDist = Math.max(6.8, Math.min(13.2, this.targetCamDist + e.deltaY * 0.005));
   }
 
   _handleResize() {
@@ -1328,11 +1359,13 @@ export class KijitsuGame {
       shakeX = (Math.random() - 0.5) * this.shakeMag;
       shakeY = (Math.random() - 0.5) * this.shakeMag;
     }
-    this.camera.position.set(shakeX, 0.8 + Math.sin(this.pitch) * 3.1 + shakeY, Math.cos(this.pitch) * this.camDist);
-    this.camera.lookAt(0, -0.22, 0);
+    this.camera.position.set(shakeX, 0.95 + Math.sin(this.pitch) * 2.9 + shakeY, Math.cos(this.pitch) * this.camDist);
+    this.camera.lookAt(0, -0.25, 0);
 
-    // Free 360° vase rotation: shortest-path hint glide, auto-orbit, or inertial coast
-    if (this.targetYaw !== null) {
+    // Gentle oscillation on home screen so the hero painted shard stays prominently in front!
+    if (this.mode === 'menu') {
+      this.vaseYaw = (this.heroYaw || 0) + Math.sin(tSec * 0.55) * 0.42;
+    } else if (this.targetYaw !== null) {
       const diff = this.targetYaw - this.vaseYaw;
       if (Math.abs(diff) < 0.008) {
         this.vaseYaw = this.targetYaw;
@@ -1340,8 +1373,6 @@ export class KijitsuGame {
       } else {
         this.vaseYaw += diff * Math.min(1, dt * 8.5);
       }
-    } else if (this.mode === 'menu') {
-      this.vaseYaw += dt * 0.34;
     } else if (this.mode === 'win') {
       this.vaseYaw += dt * 0.55;
     } else if (this.isAutoOrbiting) {
@@ -1352,9 +1383,14 @@ export class KijitsuGame {
     }
 
     // Gentle levitation hover of vessel above altar reflection ring
-    const hoverY = Math.sin(tSec * 1.4) * 0.06;
-    this.vaseGroup.position.y = -0.18 + hoverY;
+    const hoverY = Math.sin(tSec * 1.4) * 0.055;
+    this.vaseGroup.position.y = -0.26 + hoverY;
     this.vaseGroup.rotation.y = this.vaseYaw;
+
+    // Soften altar reflection ring slightly so the scene feels museum-balanced
+    if (this.holoRingMat) {
+      this.holoRingMat.opacity = 0.46 + 0.16 * Math.sin(tSec * 2.2);
+    }
 
     // Update hologram shader time & fade out on victory
     this.holoOpacity += (this.targetHoloOpacity - this.holoOpacity) * Math.min(1, dt * 4.5);
@@ -1365,9 +1401,6 @@ export class KijitsuGame {
     if (this.holoMesh) this.holoMesh.visible = this.holoOpacity > 0.02;
     if (this.mouthRingMat) this.mouthRingMat.opacity = 0.85 * this.holoOpacity;
     if (this.mouthRing) this.mouthRing.visible = this.holoOpacity > 0.02;
-    if (this.holoRingMat) {
-      this.holoRingMat.opacity = 0.68 + 0.22 * Math.sin(tSec * 2.2);
-    }
 
     // Animate sockets & floating unplaced shards
     const pulse = 0.5 + 0.5 * Math.sin(tSec * 5.2);
@@ -1392,7 +1425,7 @@ export class KijitsuGame {
       if (!s.visibleInTray) continue;
 
       if (this.draggedShard === s) {
-        s.mesh.scale.lerp(new THREE.Vector3(1.16, 1.16, 1.16), Math.min(1, dt * 12));
+      this.draggedShard.mesh.scale.lerp(new THREE.Vector3(0.84, 0.84, 0.84), Math.min(1, dt * 12));
         // Orient smoothly toward vase orientation when near socket, otherwise gently face camera
         if (isHover) {
           const targetQuat = this.vaseGroup.quaternion.clone();

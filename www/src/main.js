@@ -135,6 +135,7 @@ function applyAllTranslations() {
   document.getElementById('lang-code-badge').textContent = code;
   document.getElementById('hud-lang-badge').textContent = code;
   document.getElementById('app-tag').textContent = t('appTag');
+  platformBadge.textContent = platform.mode === 'web' ? t('previewBadge') : platform.getPlatformBadge();
   document.getElementById('lbl-nav-store').textContent = t('navStore');
   document.getElementById('lbl-nav-themes').textContent = t('navThemes');
   document.getElementById('lbl-nav-stats').textContent = t('navStats');
@@ -310,7 +311,7 @@ applyAllTranslations();
 setModeUI('menu');
 
 platform.init().then(() => {
-  platformBadge.textContent = platform.getPlatformBadge();
+  platformBadge.textContent = platform.mode === 'web' ? t('previewBadge') : platform.getPlatformBadge();
   const yLang = platform.getYandexLang();
   if (state.lang === 'auto' && yLang) {
     setActiveLanguage(detectBestLanguage({ savedLang: 'auto', yandexLang: yLang }));
