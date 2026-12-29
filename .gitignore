@@ -1,0 +1,13 @@
+/node_modules/
+/ios/
+/android/
+/build/
+/dist/
+www/vendor/
+.DS_Store
+Thumbs.db
+*.p12
+*.mobileprovision
+*.p8
+*.ipa
+*.xcarchive

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Kijitsu 3D" />
+  <meta name="theme-color" content="#0f2e38" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Kijitsu 3D</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+  <!-- Blogger / Web H5 Games Ads Safe Queue -->
+  <script>
+    window.adsbygoogle = window.adsbygoogle || [];
+    window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); };
+  </script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="stage-bg">
+    <div id="app-shell" class="app-shell">
+      <div id="bg-sky" class="bg-sky">
+        <div class="sun-shaft"></div>
+        <div class="temple-vignette"></div>
+      </div>
+
+      <canvas id="game-canvas" aria-label="Kijitsu 3D"></canvas>
+      <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+
+      <!-- HOME PAGE -->
+      <section id="overlay-home" class="home-overlay">
+        <div class="top-bar">
+          <button id="btn-home-gems" class="pill gem-pill" type="button">
+            <span>💎</span>
+            <span id="home-gems">45</span>
+            <span class="plus-dot">+</span>
+          </button>
+
+          <div class="pill streak-pill">
+            <span>🏆</span>
+            <span id="home-streak">0</span>
+          </div>
+
+          <button id="btn-lang" class="lang-btn" type="button" aria-label="Language">
+            <span>🌐</span>
+            <span id="lang-code-badge">EN</span>
+          </button>
+
+          <button id="btn-home-sound" class="icon-btn" type="button" aria-label="Sound">
+            <span class="sound-glyph">🔊</span>
+          </button>
+        </div>
+
+        <div class="home-hero">
+          <div id="app-tag" class="tag-chip">✨ 3D KINTSUGI PUZZLE</div>
+          <h1 class="brand-title">KIJITSU <span>3D</span></h1>
+          <div id="home-stage-label" class="stone-subchip">LEVEL 1 • Ancient Amphora</div>
+        </div>
+
+        <div class="home-spacer"></div>
+
+        <div class="home-actions">
+          <div id="platform-badge" class="platform-pill">TEST • REKLAM &amp; IAP</div>
+
+          <button id="btn-daily" class="daily-btn" type="button">
+            <span id="daily-label">🎁 DAILY GIFT (+25 💎)</span>
+          </button>
+
+          <button id="btn-play" class="cta-gold-btn" type="button">
+            <span>▶</span>
+            <span id="play-btn-label">CONTINUE LEVEL 1</span>
+          </button>
+
+          <div class="quick-dock">
+            <button id="btn-open-store" class="dock-mini-btn" type="button">
+              <span>💎</span>
+              <span id="lbl-nav-store">STORE</span>
+            </button>
+            <button id="btn-open-themes" class="dock-mini-btn" type="button">
+              <span>🎨</span>
+              <span id="lbl-nav-themes">THEMES</span>
+            </button>
+            <button id="btn-open-stats" class="dock-mini-btn" type="button">
+              <span>📊</span>
+              <span id="lbl-nav-stats">STATS</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- IN-GAME HUD -->
+      <header id="hud" class="hud hidden">
+        <div class="top-bar">
+          <button id="btn-home" class="icon-btn" type="button" aria-label="Home">
+            <span>🏠</span>
+          </button>
+
+          <button id="btn-hud-gems" class="pill gem-pill" type="button">
+            <span>💎</span>
+            <span id="hud-gems">45</span>
+            <span class="plus-dot">+</span>
+          </button>
+
+          <div class="hud-right-group">
+            <button id="btn-hud-lang" class="lang-btn" type="button" aria-label="Language">
+              <span>🌐</span>
+              <span id="hud-lang-badge">EN</span>
+            </button>
+            <button id="btn-sound" class="icon-btn" type="button" aria-label="Sound">
+              <span class="sound-glyph">🔊</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="banner-wrap">
+          <div class="stars-row" id="stars-row">
+            <span class="star on">★</span>
+            <span class="star">★</span>
+            <span class="star">★</span>
+          </div>
+          <div class="stone-banner">
+            <div id="hud-level-title" class="banner-level">LEVEL 1</div>
+            <div id="hud-vessel-name" class="banner-vessel">ANCIENT AMPHORA</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Floating Left / Right Controls -->
+      <div id="side-controls" class="side-controls hidden">
+        <div class="side-btn-wrap left">
+          <button id="btn-orbit" class="teal-circle-btn" type="button" aria-label="Camera Orbit">
+            <span>⟳</span>
+          </button>
+          <span id="lbl-orbit" class="side-lbl">Camera Orbit</span>
+        </div>
+
+        <div class="side-btn-wrap right">
+          <button id="btn-hint" class="teal-circle-btn gold-ring" type="button" aria-label="Hint">
+            <span>💡</span>
+          </button>
+          <span id="lbl-hint" class="side-lbl">Hint</span>
+          <span id="hint-badge" class="mini-ad-badge">FREE</span>
+        </div>
+      </div>
+
+      <!-- Bottom Gameplay Dock -->
+      <footer id="dock" class="game-dock hidden">
+        <div id="drag-tip" class="drag-tip">Swipe to spin 360° • Snap shards into place</div>
+
+        <div class="shards-bar-panel">
+          <div id="shards-label" class="shards-bar-text">SHARDS: 1 / 6</div>
+          <div class="shards-track">
+            <div id="shards-fill" class="shards-fill" style="width: 16%;"></div>
+          </div>
+        </div>
+
+        <div class="restore-row">
+          <button id="btn-restart" class="dock-round-btn" type="button" aria-label="Restart">
+            <span>↺</span>
+          </button>
+
+          <button id="btn-restore" class="restore-cta-btn" type="button">
+            <span id="lbl-restore-main" class="restore-main">RESTORE</span>
+            <span id="lbl-restore-sub" class="restore-sub">🎬 +3 Shards</span>
+          </button>
+
+          <button id="btn-theme" class="dock-round-btn" type="button" aria-label="Themes">
+            <span>🎨</span>
+          </button>
+        </div>
+      </footer>
+
+      <!-- LEVEL COMPLETE MODAL -->
+      <div id="modal-win" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card win-card">
+          <div class="win-crown">👑</div>
+          <h2 id="win-title">MASTERPIECE RESTORED!</h2>
+          <p id="win-sub" class="modal-sub">Ancient Amphora shines in 24K gold</p>
+          <div id="win-bonus" class="bonus-pill">+23 💎 EARNED</div>
+          <button id="btn-next-level" class="cta-gold-btn full" type="button">NEXT LEVEL</button>
+          <button id="btn-win-home" class="secondary-btn full" type="button">HOME</button>
+        </div>
+      </div>
+
+      <!-- GEM STORE MODAL (IAP) -->
+      <div id="modal-store" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+          <h2 id="store-title">💎 GEM STORE</h2>
+          <p id="store-sub" class="modal-sub">Unlock themes faster or remove interstitial ads.</p>
+          <div id="store-list" class="store-list"></div>
+          <button id="btn-restore-purchases" class="secondary-btn full" type="button">🔄 Restore Purchases</button>
+          <button class="close-btn" data-close="modal-store" type="button">CLOSE</button>
+        </div>
+      </div>
+
+      <!-- THEME SHOP MODAL (Rewarded Ads + Gems) -->
+      <div id="modal-themes" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+          <h2 id="themes-title">🎨 SANCTUARY THEMES</h2>
+          <p id="themes-sub" class="modal-sub">Unlock free via rewarded ads or gems!</p>
+          <div id="themes-grid" class="themes-grid"></div>
+          <button class="close-btn" data-close="modal-themes" type="button">CLOSE</button>
+        </div>
+      </div>
+
+      <!-- STATS MODAL -->
+      <div id="modal-stats" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+          <h2 id="stats-title">📊 RESTORATION STATS</h2>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div id="stat-level-val" class="stat-val">1</div>
+              <div id="stat-level-lbl" class="stat-lbl">Current Level</div>
+            </div>
+            <div class="stat-box">
+              <div id="stat-vessels-val" class="stat-val">0</div>
+              <div id="stat-vessels-lbl" class="stat-lbl">Vessels Restored</div>
+            </div>
+            <div class="stat-box">
+              <div id="stat-shards-val" class="stat-val">0</div>
+              <div id="stat-shards-lbl" class="stat-lbl">Shards Placed</div>
+            </div>
+            <div class="stat-box">
+              <div id="stat-streak-val" class="stat-val">0</div>
+              <div id="stat-streak-lbl" class="stat-lbl">Best Streak</div>
+            </div>
+          </div>
+          <button class="close-btn" data-close="modal-stats" type="button">CLOSE</button>
+        </div>
+      </div>
+
+      <!-- LANGUAGE PICKER MODAL -->
+      <div id="modal-lang" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+          <h2 id="lang-title">🌐 LANGUAGE</h2>
+          <button id="btn-lang-auto" class="lang-auto-btn" type="button">Auto (Device Language)</button>
+          <div id="lang-grid" class="lang-grid"></div>
+          <button class="close-btn" data-close="modal-lang" type="button">CLOSE</button>
+        </div>
+      </div>
+
+      <!-- REWARDED / INTERSTITIAL AD SIMULATOR (Preview Only) -->
+      <div id="modal-ad-sim" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card ad-card">
+          <div id="ad-sim-tag" class="tag-chip">REWARDED AD • PREVIEW</div>
+          <div class="ad-icon">🎬</div>
+          <h2 id="ad-sim-title">Preparing your reward...</h2>
+          <div id="ad-sim-countdown" class="ad-countdown">3</div>
+          <div class="ad-progress-track">
+            <div id="ad-sim-fill" class="ad-progress-fill"></div>
+          </div>
+          <button id="btn-ad-skip" class="secondary-btn full" type="button">SKIP (NO REWARD)</button>
+        </div>
+      </div>
+
+      <!-- IAP SIMULATOR (Preview Only) -->
+      <div id="modal-iap-sim" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+          <div id="iap-sim-tag" class="tag-chip">APP STORE / YANDEX IAP • TEST</div>
+          <div id="iap-sim-icon" class="ad-icon">💎</div>
+          <h2 id="iap-sim-title">150 Gems</h2>
+          <p id="iap-sim-sub" class="modal-sub">Starter Pack</p>
+          <button id="btn-iap-confirm" class="cta-gold-btn full" type="button">BUY ($0.99)</button>
+          <button id="btn-iap-cancel" class="secondary-btn full" type="button">CANCEL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

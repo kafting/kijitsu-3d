@@ -1,0 +1,208 @@
+name: Build iOS IPA & TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "Optional iOS CFBundleVersion override (defaults to github.run_number)"
+        required: false
+        type: string
+        default: ""
+      runner:
+        description: "macOS runner label (macos-26-intel avoids arm64 queue delays)"
+        required: false
+        type: choice
+        default: "macos-26-intel"
+        options:
+          - macos-26-intel
+          - macos-latest
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-and-upload:
+    name: Build & Upload iOS IPA to TestFlight
+    runs-on: ${{ github.event.inputs.runner || 'macos-26-intel' }}
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode (26+)
+        run: |
+          ls -d /Applications/Xcode*.app
+          LATEST_XCODE=$(ls -d /Applications/Xcode_*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1)
+          echo "Selecting $LATEST_XCODE"
+          sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Bundle Three.js offline for App Store
+        run: npm run bundle:offline
+
+      - name: Add and sync Capacitor iOS project
+        run: |
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+
+      - name: Inject local YandexAds plugin pod and run pod install
+        working-directory: ios/App
+        run: |
+          if [ -f "Podfile" ]; then
+            python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("Podfile")
+          txt = p.read_text(encoding="utf-8")
+          pin = "target 'App' do\n  pod 'YandexAds', :path => '../../plugins/yandex-ads'\n"
+          if "YandexAds" not in txt:
+              txt = txt.replace("target 'App' do\n", pin, 1)
+              p.write_text(txt, encoding="utf-8")
+              print("Injected local YandexAds pod")
+          PY
+            rm -f Podfile.lock
+            pod install
+          else
+            echo "No Podfile (Swift Package Manager project)."
+          fi
+
+      - name: Configure iOS Info.plist, icon, and 8 localizations
+        run: npm run configure:ios
+
+      - name: Set marketing version & build number
+        run: |
+          if [ -n "${{ github.event.inputs.build_number }}" ]; then
+            BUILD_NUM="${{ github.event.inputs.build_number }}"
+          else
+            BUILD_NUM="${{ github.run_number }}"
+          fi
+          echo "Setting version 1.0.0 ($BUILD_NUM)"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.0" ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUM" ios/App/App/Info.plist
+
+      - name: Check App Store Connect API secrets
+        id: check_secrets
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::error::Missing ASC_KEY_ID, ASC_ISSUER_ID, or ASC_KEY_P8 secret."
+            exit 1
+          fi
+
+      - name: Prepare Apple API Key & ExportOptions (Cloud Managed Signing)
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          python3 - <<'PY' "$RUNNER_TEMP/AuthKey.p8"
+          import base64, os, sys
+          out_path = sys.argv[1]
+          raw = os.environ["ASC_KEY_P8"].strip()
+          if "\\n" in raw and "\n" not in raw:
+              raw = raw.replace("\\n", "\n")
+          if "BEGIN PRIVATE KEY" not in raw:
+              try:
+                  decoded = base64.b64decode("".join(raw.split())).decode("utf-8").strip()
+                  if "BEGIN PRIVATE KEY" in decoded:
+                      raw = decoded
+              except Exception:
+                  pass
+          if "BEGIN PRIVATE KEY" not in raw:
+              print("::error::ASC_KEY_P8 does not look like a valid .p8 PEM key or base64-encoded PEM.", file=sys.stderr)
+              sys.exit(1)
+          with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+              f.write(raw + "\n")
+          PY
+          chmod 600 "$RUNNER_TEMP/AuthKey.p8"
+
+          cat > "$RUNNER_TEMP/ExportOptions.plist" << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>teamID</key>
+            <string>D25UV664A3</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>uploadSymbols</key>
+            <true/>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+          </dict>
+          </plist>
+          EOF
+
+      - name: Archive iOS app (unsigned; Cloud Signed during export)
+        run: |
+          xcodebuild archive \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Export signed IPA (Cloud Managed Signing)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/ipa" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          mv "$RUNNER_TEMP/ipa"/*.ipa "$RUNNER_TEMP/ipa/Kijitsu3D.ipa"
+          ls -lh "$RUNNER_TEMP/ipa/Kijitsu3D.ipa"
+
+      - name: Upload Kijitsu3D.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kijitsu3D-iOS-IPA
+          path: ${{ runner.temp }}/ipa/Kijitsu3D.ipa
+          retention-days: 30
+
+      - name: Upload IPA to TestFlight via xcrun altool
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          cp "$RUNNER_TEMP/AuthKey.p8" "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          chmod 600 "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          xcrun altool --upload-app \
+            --type ios \
+            --file "$RUNNER_TEMP/ipa/Kijitsu3D.ipa" \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Clean up temporary API key
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/AuthKey.p8"
+          rm -f "$HOME/.appstoreconnect/private_keys/"AuthKey_*.p8
