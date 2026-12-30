@@ -13,11 +13,11 @@ export const MONETIZATION_CONFIG = {
     blogger: true,
   },
 
-  // Yandex Mobile Ads SDK (App Store / iOS — yayın onayından sonra gerçek R-M-... ID'lerini yazın)
+  // Yandex Mobile Ads SDK (App Store / iOS — REAL live Ad Unit IDs!)
   yandexMobileAds: {
-    appId: '',
-    rewardedIos: 'R-M-REPLACE-1',
-    interstitialIos: 'R-M-REPLACE-2',
+    appId: '20774497',
+    rewardedIos: 'R-M-20774497-1',
+    interstitialIos: 'R-M-20774497-2',
   },
 
   // Google AdSense H5 Games Ads (Blogger / Web)

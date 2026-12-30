@@ -1337,9 +1337,16 @@ export class KijitsuGame {
   _handleResize() {
     const w = this.container.clientWidth || 390;
     const h = this.container.clientHeight || 800;
+    const aspect = w / h;
     this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h;
+    this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
+    // Responsive distance so floating side shards never clip on tall 19.5:9 iPhone screens!
+    const idealDist = Math.max(9.8, Math.min(13.2, 5.45 / Math.max(0.4, aspect)));
+    if (Math.abs(this.targetCamDist - 10.2) < 0.05 || this.targetCamDist < idealDist) {
+      this.targetCamDist = idealDist;
+      this.camDist = idealDist;
+    }
   }
 
   // ===== Main Animation Loop =====
