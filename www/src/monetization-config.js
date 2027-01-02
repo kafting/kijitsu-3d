@@ -5,7 +5,7 @@
 export const MONETIZATION_CONFIG = {
   appName: 'Kijitsu 3D',
   appId: 'com.kijitsu3d.game',
-  version: '1.0.0',
+  version: '1.0.1',
 
   platforms: {
     appStore: true,
@@ -13,7 +13,20 @@ export const MONETIZATION_CONFIG = {
     blogger: true,
   },
 
-  // Yandex Mobile Ads SDK (App Store / iOS — REAL live Ad Unit IDs!)
+  // Google AdMob (App Store / iOS — PRIMARY live Ad Unit IDs!)
+  admob: {
+    enabled: true,
+    testMode: false,
+    appIdIos: 'ca-app-pub-1320209158800599~1347323293',
+    interstitialIos: 'ca-app-pub-1320209158800599/9239476946',
+    rewardedIos: 'ca-app-pub-1320209158800599/2468833278',
+    bannerIos: 'ca-app-pub-1320209158800599/7721159950',
+    bannerAndroid: '',
+    interstitialAndroid: '',
+    rewardedAndroid: '',
+  },
+
+  // Yandex Mobile Ads SDK (App Store / iOS — FALLBACK when AdMob has no fill / errors)
   yandexMobileAds: {
     appId: '20774497',
     rewardedIos: 'R-M-20774497-1',
@@ -36,6 +49,8 @@ export const MONETIZATION_CONFIG = {
 
   // Kaç bölümde bir geçiş (Interstitial) reklamı gösterilsin?
   interstitialEveryNLevels: 2,
+  // İki geçiş reklamı arasında minimum bekleme süresi (ms)
+  interstitialMinCooldownMs: 45000,
 
   // Uygulama İçi Satın Alma (IAP) Ürünleri — App Store / Yandex Games Ortak SKU Listesi
   iapProducts: [

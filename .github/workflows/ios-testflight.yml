@@ -24,7 +24,7 @@ jobs:
   build-and-upload:
     name: Build & Upload iOS IPA to TestFlight
     runs-on: ${{ github.event.inputs.runner || 'macos-26-intel' }}
-    timeout-minutes: 35
+    timeout-minutes: 55
 
     steps:
       - name: Checkout repository
@@ -56,7 +56,7 @@ jobs:
           fi
           npx cap sync ios
 
-      - name: Inject local YandexAds plugin pod and run pod install
+      - name: Inject YandexAds & UMP 2.7 pod pins and run pod install
         working-directory: ios/App
         run: |
           if [ -f "Podfile" ]; then
@@ -64,11 +64,18 @@ jobs:
           import pathlib
           p = pathlib.Path("Podfile")
           txt = p.read_text(encoding="utf-8")
-          pin = "target 'App' do\n  pod 'YandexAds', :path => '../../plugins/yandex-ads'\n"
+          marker = "target 'App' do\n"
+          if marker not in txt:
+              raise SystemExit("Podfile missing target 'App' do line")
+          inject = []
           if "YandexAds" not in txt:
-              txt = txt.replace("target 'App' do\n", pin, 1)
+              inject.append("  pod 'YandexAds', :path => '../../plugins/yandex-ads'\n")
+          if "GoogleUserMessagingPlatform" not in txt:
+              inject.append("  pod 'GoogleUserMessagingPlatform', '~> 2.7.0'\n")
+          if inject:
+              txt = txt.replace(marker, marker + "".join(inject), 1)
               p.write_text(txt, encoding="utf-8")
-              print("Injected local YandexAds pod")
+              print("Injected pods:\n" + "".join(inject))
           PY
             rm -f Podfile.lock
             pod install
@@ -86,8 +93,8 @@ jobs:
           else
             BUILD_NUM="${{ github.run_number }}"
           fi
-          echo "Setting version 1.0.0 ($BUILD_NUM)"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.0" ios/App/App/Info.plist
+          echo "Setting version 1.0.1 ($BUILD_NUM)"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.1" ios/App/App/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUM" ios/App/App/Info.plist
 
       - name: Check App Store Connect API secrets

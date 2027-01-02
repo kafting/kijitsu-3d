@@ -1,6 +1,6 @@
 {
   "name": "kijitsu-3d",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Kijitsu 3D — Ancient Kintsugi Vase Restoration 3D Puzzle for App Store, Yandex Games, and Web/Blogger.",
@@ -10,6 +10,7 @@
     "cap:sync:ios": "npm run bundle:offline && npx cap sync ios && npm run configure:ios"
   },
   "dependencies": {
+    "@capacitor-community/admob": "6.2.0",
     "@capacitor/core": "^6.2.0",
     "@capacitor/haptics": "^6.0.2",
     "@capacitor/ios": "^6.2.0",
